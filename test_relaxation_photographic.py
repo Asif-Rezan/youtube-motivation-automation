@@ -18,6 +18,13 @@ class PhotographicTests(unittest.TestCase):
    self.assertTrue(all('Ultra-realistic nature photograph' in s['prompt'] and 'storybook' not in s['prompt'] for s in data['scenes']))
    prompt=ai.call_args.args[1]['messages'][0]['content']
    self.assertIn('Chapter titles',prompt);self.assertIn('first two description sentences',prompt)
+   self.assertIn('Amazon-inspired',prompt)
+   self.assertNotIn('1 Minute',data['title'])
+   self.assertNotIn('Sound credit:',data['description']);self.assertNotIn('AI-generated imagery',data['description'])
+   self.assertEqual(data['attribution_mode'],'video_outro');self.assertIn('alex36917',data['sound_credit'])
+   import re
+   hashtags=re.findall(r'#[A-Za-z0-9_]+',data['description'])
+   self.assertGreaterEqual(len(hashtags),3);self.assertTrue(all(t==t.lower() for t in hashtags))
    self.assertIn('CGI',negative_prompt(STYLE_ID))
    self.assertNotIn('photorealistic',negative_prompt(STYLE_ID))
  def test_thumbnail_is_full_hd_with_image_dependent_colour(self):

@@ -3,7 +3,7 @@ STYLE_ID='natural-photorealistic-v1'
 ART_DIRECTION=('Ultra-realistic professional nature photography, lifelike foliage and rocks, '
  'natural botanical detail, physically plausible water and rain, realistic soft daylight, '
  'subtle atmospheric depth, authentic camera perspective and fine photographic textures. '
- 'Balanced exposure, true-to-life greens, believable reflections and gentle natural colour variation. '
+ 'Beautiful pristine jungle landscape, layered Amazon-inspired rainforest canopy, natural emerald and olive greens, realistic leaf colour variation, no orange/teal filter. Balanced exposure, true-to-life greens, believable reflections and gentle natural colour variation. '
  'Looks like a real location photographed with a high-quality camera, not rendered artwork. '
  'Tranquil outdoor scenery, no people, no text; avoid neon colours and excessive HDR.')
 

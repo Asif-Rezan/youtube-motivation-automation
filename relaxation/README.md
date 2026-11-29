@@ -197,3 +197,18 @@ are trimmed only while preserving the minimum eight. Exact repeated concepts,
 titles and ideas remain blocked. Fuzzy wording similarity is checked together with
 setting similarity, so standard piano/rain SEO phrasing alone does not reject an
 otherwise different environment. A genuinely invalid package still stops safely.
+
+## Natural jungle presentation
+
+New episodes use Amazon-inspired jungle and rainforest scenery with true-to-life
+colour, realistic soft daylight and varied coherent viewpoints. Search-led titles
+use a concise mood power word without duration text. Descriptions contain relevant
+prose, measured chapters and lowercase hashtags. Thumbnail headlines use oversized
+bold white lettering with a thick black outline.
+
+New plans move the required CC BY rain attribution from the description to the
+last ten seconds of the distributed video, including source, licence link and
+modification credit. The publication job verifies the final video checksum against
+the renderer receipt before accepting this attribution mode. Historical plans keep
+their original attribution. The opening fades in over two seconds and displays a
+brief title. Existing published episodes are not rewritten by this code change.

@@ -195,16 +195,21 @@ def thumbnail(out,images,data):
  im=ImageEnhance.Color(im).enhance(1.18)
  im=ImageEnhance.Contrast(im).enhance(1.12)
  im=ImageEnhance.Brightness(im).enhance(1.06)
- headline=data['thumbnail']['headline'];fontpath=next(p for p in [Path('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'),Path('/System/Library/Fonts/Supplemental/Arial Bold.ttf')] if p.exists())
- f=ImageFont.truetype(str(fontpath),100);draw=ImageDraw.Draw(im)
- while draw.textbbox((0,0),headline,font=f)[2]>1700:f=ImageFont.truetype(str(fontpath),f.size-2)
- candidates=[(90,85),(90,845)];chosen=min(candidates,key=lambda p:ImageStat.Stat(im.crop((p[0],p[1],p[0]+1700,p[1]+150)).convert('L').filter(ImageFilter.FIND_EDGES)).mean[0])
- # Bright complementary lettering changes with the actual image palette.
- rgb=ImageStat.Stat(im.crop((chosen[0],chosen[1],chosen[0]+1700,chosen[1]+150))).mean[:3]
- hue=colorsys.rgb_to_hsv(*(v/255 for v in rgb))[0]
- accent=tuple(round(v*255) for v in colorsys.hsv_to_rgb((hue+.5)%1,.28,1.0))
- draw.text((chosen[0]+3,chosen[1]+5),headline,font=f,fill='#101820',stroke_width=10,stroke_fill='#101820')
- draw.text(chosen,headline,font=f,fill=accent,stroke_width=7,stroke_fill='#101820')
+ headline=data['thumbnail']['headline'].upper();fontpath=next(p for p in [Path('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'),Path('/System/Library/Fonts/Supplemental/Arial Bold.ttf')] if p.exists())
+ draw=ImageDraw.Draw(im)
+ for size in range(180,89,-2):
+  f=ImageFont.truetype(str(fontpath),size);lines=['']
+  for word in headline.split():
+   candidate=(lines[-1]+' '+word).strip()
+   if draw.textlength(candidate,font=f)>1700 and lines[-1]:lines.append(word)
+   else:lines[-1]=candidate
+  if len(lines)<=2 and max(draw.textlength(line,font=f) for line in lines)<=1700:break
+ height=len(lines)*(f.size+25)
+ candidates=[(90,65),(90,1080-height-85)]
+ chosen=min(candidates,key=lambda p:ImageStat.Stat(im.crop((p[0],p[1],p[0]+1700,p[1]+height)).convert('L').filter(ImageFilter.FIND_EDGES)).mean[0])
+ # Heavy white glyphs and a wide black outline stay readable on green foliage.
+ for n,line in enumerate(lines):
+  draw.text((chosen[0],chosen[1]+n*(f.size+25)),line,font=f,fill='white',stroke_width=13,stroke_fill='black')
  im.save(out/'thumbnail.jpg',quality=95)
 
 def compose(out):
@@ -237,6 +242,10 @@ def compose(out):
    else:
     im=image_at(images,t,data['scenes']);depth=image_at(depths,t,data['scenes'])
     if data.get('version',1)>=2:im=atmospheric(im,depth,t,data['scenes'][min(5,int(t//10))],points)
+   if data.get('attribution_mode')=='video_outro' and t>=50:
+    from .editing import credit_overlay
+    im=credit_overlay(im,data['sound_credit'])
+   if t<2:im=Image.blend(Image.new('RGB',im.size),im,t/2)
    # No narration or persistent text; short titles fade away.
    proc.stdin.write(im.tobytes())
    if f%(FPS*10)==0:print('COMPOSE_SECONDS',f//FPS,flush=True)

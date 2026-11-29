@@ -115,15 +115,19 @@ def audio_worker(out):
  pending.replace(target)
  print(json.dumps(dict(stage='audio_verified',seconds=seconds,channels=2,sample_rate=48000)),flush=True)
 
-def label_clip(base,target,text):
- from .editing import title_overlay
+def label_clip(base,target,text,*,intro=False,credits=False):
+ from .editing import title_overlay,credit_overlay
  reader=subprocess.Popen(['ffmpeg','-v','error','-i',str(base),'-an','-f','rawvideo','-pix_fmt','rgb24','pipe:1'],stdout=subprocess.PIPE)
  writer=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1280x720','-r','24','-i','pipe:0','-an','-c:v','libx264','-preset','fast','-crf','20','-pix_fmt','yuv420p','-video_track_timescale','24000',str(target)],stdin=subprocess.PIPE)
  try:
   for frame in range(240):
    raw=reader.stdout.read(1280*720*3)
    if len(raw)!=1280*720*3:raise ValueError('Incomplete reusable clip for chapter label')
-   if frame<96:raw=title_overlay(Image.frombytes('RGB',(1280,720),raw),text,frame/24).tobytes()
+   im=Image.frombytes('RGB',(1280,720),raw)
+   if credits:im=credit_overlay(im,text)
+   elif frame<144:im=title_overlay(im,text,frame/24,duration=6)
+   if intro and frame<48:im=Image.blend(Image.new('RGB',im.size),im,frame/48)
+   raw=im.tobytes()
    writer.stdin.write(raw)
  finally:reader.stdout.close();writer.stdin.close()
  if reader.wait()!=0 or writer.wait()!=0:raise RuntimeError('Chapter label encoding failed')
@@ -140,7 +144,11 @@ def assemble(out):
    slot=chapter*90;row=rows[slot];base=out/f"clip-{row['image']:02d}-{row['variant']}.mp4"
    label=data['title'] if chapter==0 else data['chapter_titles'][chapter]
    labeled[slot]=out/f'chapter-labeled-{chapter:02d}.mp4'
-   label_clip(base,labeled[slot],label)
+   label_clip(base,labeled[slot],label,intro=chapter==0)
+ if data.get('attribution_mode')=='video_outro':
+  row=rows[-1];base=out/f"clip-{row['image']:02d}-{row['variant']}.mp4"
+  labeled[len(rows)-1]=out/'sound-credit-outro.mp4'
+  label_clip(base,labeled[len(rows)-1],data['sound_credit'],credits=True)
  with (out/'concat.txt').open('w') as f:
   for slot,row in enumerate(rows):
    path=labeled.get(slot) or out/f"clip-{row['image']:02d}-{row['variant']}.mp4"
@@ -163,7 +171,8 @@ def assemble(out):
  if len(probe.get('chapters',[]))!=12:raise ValueError('Embedded chapters are missing')
  images=[Image.open(out/f'scene-{i:02d}.png').convert('RGB') for i in range(len(data['scenes']))];thumbnail(out,images,data)
  (out/'chapters.txt').write_text(data['chapters']+'\n')
- (out/'production-report.json').write_text(json.dumps(dict(seconds=10800,frames=259200,unique_images=len(data['scenes']),reusable_clips=len(data['scenes'])*4,slots=1080,adjacent_duplicate_images=False,chapters=12,publication=False,editing_features=FEATURES if data.get('editing_profile')=='nature-polish-v1' else [],transitions='Two-second smooth dissolves baked into reusable clips'),indent=2))
+ with target.open('rb') as handle:video_hash=__import__('hashlib').file_digest(handle,'sha256').hexdigest()
+ (out/'production-report.json').write_text(json.dumps(dict(seconds=10800,frames=259200,unique_images=len(data['scenes']),reusable_clips=len(data['scenes'])*4,slots=1080,adjacent_duplicate_images=False,chapters=12,publication=False,attribution_mode=data.get('attribution_mode','description'),sound_credit=data.get('sound_credit',''),video_sha256=video_hash,editing_features=FEATURES if data.get('editing_profile')=='nature-polish-v1' else [],transitions='Two-second smooth dissolves baked into reusable clips'),indent=2))
 def main(argv=None):
  p=argparse.ArgumentParser();p.add_argument('stage',choices=['plan','images','clips','audio','assemble']);p.add_argument('--out',type=Path,default=Path('output/relaxation-production'));p.add_argument('--run-id',default='local');p.add_argument('--index',type=int,choices=range(20),default=0);a=p.parse_args(argv);a.out.mkdir(parents=True,exist_ok=True)
  if a.stage=='plan':

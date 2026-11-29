@@ -15,7 +15,8 @@ def validate(plan, metadata):
         raise ValueError('Only the full three-hour episode may be published')
     if metadata != plan['youtube'] or plan.get('nature_backend') != 'field_recording':
         raise ValueError('Metadata or licensed rain source mismatch')
-    if 'alex36917' not in metadata['snippet']['description'] or plan['chapters'] not in metadata['snippet']['description']:
+    credit=plan.get('sound_credit','') if plan.get('attribution_mode')=='video_outro' else metadata['snippet']['description']
+    if 'alex36917' not in credit or plan['chapters'] not in metadata['snippet']['description']:
         raise ValueError('Rain attribution and chapters are required')
 
 
@@ -47,6 +48,12 @@ def run(stage, episode, root):
         if state.get('upload_started') and not state.get('video_id'):
             raise RuntimeError('Ambiguous upload must be reconciled before retry')
         source=root/'relaxation-3-hours.mp4'
+        if plan.get('attribution_mode')=='video_outro':
+            import hashlib
+            report=json.loads((root/'production-report.json').read_text())
+            with source.open('rb') as handle:checksum=hashlib.file_digest(handle,'sha256').hexdigest()
+            if report.get('sound_credit')!=plan['sound_credit'] or report.get('attribution_mode')!='video_outro' or report.get('video_sha256')!=checksum:
+                raise ValueError('Rendered sound credit proof is missing or differs')
         probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(source)]))
         video=next(s for s in probe['streams'] if s['codec_type']=='video')
         if abs(float(probe['format']['duration'])-10800)>.1 or (video['width'],video['height'])!=(1280,720):

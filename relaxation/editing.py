@@ -26,6 +26,17 @@ def title_overlay(im,text,age,duration=4):
  d.text((x,y),text,font=f,fill=(245,248,239,round(235*opacity)))
  result=im.convert('RGBA');result.alpha_composite(layer);return result.convert('RGB')
 
+def credit_overlay(im,text):
+ """Readable licence end card; credit stays in the distributed video."""
+ import textwrap
+ layer=Image.new('RGBA',im.size,(0,0,0,190));draw=ImageDraw.Draw(layer)
+ lines=['RAIN AMBIENCE CREDIT']
+ for paragraph in text.splitlines():lines.extend(textwrap.wrap(paragraph,width=90,break_long_words=False))
+ y=max(35,(im.height-len(lines)*40)//2)
+ for line in lines:
+  draw.text((55,y),line,font=font(24),fill='white');y+=40
+ result=im.convert('RGBA');result.alpha_composite(layer);return result.convert('RGB')
+
 class SceneRenderer:
  def __init__(self,source,depth,scene,seed=0,water_mask=None):
   self.scene=scene;self.seed=seed;self.width,self.height=SIZE

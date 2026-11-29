@@ -15,6 +15,13 @@ class PublicationTests(unittest.TestCase):
             with self.assertRaises(ValueError):validate(bad,metadata)
         bad=copy.deepcopy(metadata);bad['snippet']['description']='missing credit'
         with self.assertRaises(ValueError):validate(plan,bad)
+    def test_credit_can_move_to_visible_video_outro(self):
+        plan,metadata=self.package()
+        metadata['snippet']['description']='Beautiful jungle piano and rain.\n00:00 Rain\n#rainsounds'
+        plan.update(attribution_mode='video_outro',sound_credit='Rain by alex36917, CC BY 4.0')
+        validate(plan,metadata)
+        plan['sound_credit']=''
+        with self.assertRaises(ValueError):validate(plan,metadata)
     def test_music_general_audience_settings(self):
         with patch.dict('os.environ',{'UPLOAD_MODE':'public','PUBLISH_AT':''}):
             settings=load_settings(relaxation=True)
