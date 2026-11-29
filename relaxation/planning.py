@@ -78,7 +78,7 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
     '. Avoid these recent concepts and close titles: '+json.dumps(history[-30:]))
   if seconds>60 and image_count>20:
    prompt=prompt.replace('TWENTY distinct reusable scene views','the first TWENTY distinct anchor scene views of a 100-image pool').replace('20 AI images are reused','100 AI images will be reused')
-  prompt+=' Rain sound is a licensed real field recording, not AI synthesis; do not claim AI-generated rain. Source attribution will appear on the video end card, not in the description.'
+  prompt+=' Rain sound is a licensed real field recording, not AI synthesis; do not claim AI-generated rain. A short rain-source credit will be appended to the description automatically; do not write your own credit or production disclaimer.'
   prompt+=' Thumbnail: choose the most beautiful wide jungle composition with a strong foreground tree/fern or clear river leading line, layered green canopy and luminous natural daylight. Keep clean space for 2-3 large bold headline words. Avoid muddy clutter, excessive mist and artificial colour casts.'
   prompt+=' Visual art direction: '+ART_DIRECTION+' Use natural photographic exposure and lifelike colours; keep consistent real-world weather and lighting across all views.'
   prompt+=' SEO: write for people searching for relaxing piano music with gentle rain and nature sounds. Lead the title with a clear relevant search phrase, then this episode-specific jungle setting or emotional benefit; do not include 3 Hours, 180 Minutes or other duration text; keep it readable and original, with one uppercase mood word. The first two description sentences must naturally explain the actual piano, recorded rain, beautiful forest setting. Add 3-5 relevant lowercase hashtags at the end; no sound credits, technical production disclaimers or medical disclaimers in the description. Include relevant relaxation, reading, study or unwinding use cases only when appropriate; no guaranteed outcomes, keyword stuffing, fabricated claims or invented audio. Tags should combine a few accurate broad terms with setting-specific long-tail searches. Chapter titles should each be distinct, readable search-friendly phrases describing this chapter’s actual nature views or calm piano/rain mood, not a repeated keyword list. Never label chapters ocean, waterfall, birds or other sound sources not present in the audio.'
@@ -190,15 +190,16 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
   data['chapters']=chapter_text(data['chapter_titles'],seconds)
   for scene in data['scenes']:
    scene.pop('start',None);scene.pop('duration',None)
- # Keep consumer copy concise; attribution is visibly burned into the video outro.
+ # Keep consumer copy concise; use one short rain credit in the description.
  data['title']=re.sub(r'(?i)\b(?:3\s*[- ]?hours?|three\s*[- ]?hours?|180\s*[- ]?minutes?|1\s*[- ]?minute|60\s*[- ]?seconds?)\b(?:\s+of\b)?','',data['title']).strip(' |–—-:')
  data['title']=' '.join(data['title'].split())
  description=re.sub(r'#[A-Za-z0-9_]+','',data['description']).strip()
  data['description']=description+'\n\nChapters\n'+data['chapters']+'\n\n#relaxingpianomusic #rainsounds #junglerain #natureambience #relaxation'
  from .field_rain import ASSETS
  credits=json.loads((ASSETS/'rain-source.json').read_text())
- data['attribution_mode']='video_outro'
- data['sound_credit']=credits['credit']+'\n'+credits['source']+'\n'+credits['license_url']
+ data['attribution_mode']='description'
+ data['sound_credit']=('Rain sound: “'+credits['name']+'” by '+credits['author']+'; edited by '+credits['editor']+'/Blanket, adapted for this video. '+credits['source']+' · CC BY 4.0: '+credits['license_url'])
+ data['description']+='\n\n'+data['sound_credit']
  data['youtube']=dict(snippet=dict(title=data['title'],description=data['description'],tags=data['tags'],categoryId='10',defaultLanguage='en',defaultAudioLanguage='en'),status=dict(privacyStatus='private',selfDeclaredMadeForKids=False,containsSyntheticMedia=True),paidProductPlacementDetails=dict(hasPaidProductPlacement=False))
  data['publishing_blocked']='Review approval required before publication'
  out.mkdir(parents=True,exist_ok=True);(out/'plan.json').write_text(json.dumps(data,indent=2));(out/'metadata.json').write_text(json.dumps(data['youtube'],indent=2))

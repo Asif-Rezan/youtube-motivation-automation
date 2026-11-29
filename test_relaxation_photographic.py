@@ -21,7 +21,10 @@ class PhotographicTests(unittest.TestCase):
    self.assertIn('Amazon-inspired',prompt)
    self.assertNotIn('1 Minute',data['title'])
    self.assertNotIn('Sound credit:',data['description']);self.assertNotIn('AI-generated imagery',data['description'])
-   self.assertEqual(data['attribution_mode'],'video_outro');self.assertIn('alex36917',data['sound_credit'])
+   self.assertEqual(data['attribution_mode'],'description');self.assertIn('alex36917',data['sound_credit'])
+   self.assertIn(data['sound_credit'],data['description']);self.assertIn('Porrumentzio',data['sound_credit'])
+   self.assertIn('https://creativecommons.org/licenses/by/4.0/',data['sound_credit'])
+   self.assertNotIn('No therapeutic claims',data['description'])
    import re
    hashtags=re.findall(r'#[A-Za-z0-9_]+',data['description'])
    self.assertGreaterEqual(len(hashtags),3);self.assertTrue(all(t==t.lower() for t in hashtags))

@@ -206,9 +206,8 @@ use a concise mood power word without duration text. Descriptions contain releva
 prose, measured chapters and lowercase hashtags. Thumbnail headlines use oversized
 bold white lettering with a thick black outline.
 
-New plans move the required CC BY rain attribution from the description to the
-last ten seconds of the distributed video, including source, licence link and
-modification credit. The publication job verifies the final video checksum against
-the renderer receipt before accepting this attribution mode. Historical plans keep
-their original attribution. The opening fades in over two seconds and displays a
+New plans include a single concise rain-source credit at the end of the
+description: creator, prior editor, adaptation notice, source and licence link.
+They do not render a credit end card. Historical checkpoints retain their original
+attribution mode, including verified video-outro receipts where applicable. The opening fades in over two seconds and displays a
 brief title. Existing published episodes are not rewritten by this code change.
