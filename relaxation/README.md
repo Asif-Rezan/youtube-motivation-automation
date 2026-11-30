@@ -211,3 +211,34 @@ description: creator, prior editor, adaptation notice, source and licence link.
 They do not render a credit end card. Historical checkpoints retain their original
 attribution mode, including verified video-outro receipts where applicable. The opening fades in over two seconds and displays a
 brief title. Existing published episodes are not rewritten by this code change.
+
+## Continuous rain and varied photographic composition
+
+Rain is now rendered once **after** the background dissolve, using one shared
+episode seed. Its trajectories repeat smoothly at the reusable ten-second clip
+boundary, with moving incoming scenery pre-rolled during the two-second dissolve.
+This fixes the old blend into a frozen incoming frame, which also froze/faded
+its rain. The audio bed remains independent of image transitions.
+
+100 independently AI-generated photographs use 20 balanced composition families
+and five framing approaches: wide river bends, canopy layers, open fern glades,
+giant roots, wet-leaf details, mossy rocks, reflecting pools, trails, palms and
+other plausible scenes in the same rainforest region/weather. Composition details
+are placed early in image prompts so image-model token truncation does not remove
+the most important visual variation. These are prompt briefs, not static images
+or a guarantee of perceptual uniqueness; finished AI artwork still needs review.
+
+AI thumbnail copy pairs a short episode-specific scenic invitation/discovery gap
+with the title's accurate piano/rain search intent; it avoids repeating generic
+CALM MUSIC labels or making unsupported promises. Large outlined text uses a
+complementary-colour keyword and soft local shade, without an opaque card.
+`thumbnail-design.json` records the headline, placement, size and accent for review.
+
+Titles enforce an uppercase relevant mood power word. AI description/tag/chapter
+instructions prioritize clear search intent, actual scenery and audio, distinct
+long-tail phrases and truthful use cases, without keyword stuffing or invented
+sound sources. New packaging is checked for Music category 10, English metadata/
+audio language, not made for kids, synthetic-media disclosure, no paid placement
+and metadata length limits before publishing. The existing pipeline still reads
+back actual YouTube settings and publication before cleanup. No CTR, search-rank
+or virality outcome is guaranteed.

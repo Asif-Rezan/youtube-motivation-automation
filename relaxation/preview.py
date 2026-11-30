@@ -207,10 +207,22 @@ def thumbnail(out,images,data):
  height=len(lines)*(f.size+25)
  candidates=[(90,65),(90,1080-height-85)]
  chosen=min(candidates,key=lambda p:ImageStat.Stat(im.crop((p[0],p[1],p[0]+1700,p[1]+height)).convert('L').filter(ImageFilter.FIND_EDGES)).mean[0])
- # Heavy white glyphs and a wide black outline stay readable on green foliage.
+ # Soft local shade improves mobile readability without an opaque text card.
+ shade=Image.new('RGBA',im.size);sd=ImageDraw.Draw(shade)
+ for y in range(max(0,chosen[1]-30),min(1080,chosen[1]+height+35)):
+  distance=abs(y-(chosen[1]+height/2))/max(1,height/2+35)
+  sd.line((0,y,1919,y),fill=(0,0,0,round(65*max(0,1-distance))),width=1)
+ im=Image.alpha_composite(im.convert('RGBA'),shade).convert('RGB');draw=ImageDraw.Draw(im)
+ colour=ImageStat.Stat(im.crop((chosen[0],chosen[1],chosen[0]+1700,chosen[1]+height))).mean[:3]
+ hue=colorsys.rgb_to_hsv(*(v/255 for v in colour))[0]
+ accent=tuple(round(v*255) for v in colorsys.hsv_to_rgb((hue+.5)%1,.38,1))
  for n,line in enumerate(lines):
-  draw.text((chosen[0],chosen[1]+n*(f.size+25)),line,font=f,fill='white',stroke_width=13,stroke_fill='black')
+  point=(chosen[0],chosen[1]+n*(f.size+25))
+  draw.text(point,line,font=f,fill='white',stroke_width=13,stroke_fill='black')
+  if n==0:
+   draw.text(point,line.split()[0],font=f,fill=accent,stroke_width=13,stroke_fill='black')
  im.save(out/'thumbnail.jpg',quality=95)
+ (out/'thumbnail-design.json').write_text(json.dumps(dict(headline=headline,scene_index=i,placement=list(chosen),font_size=f.size,lines=lines,accent=list(accent),style='photographic scene, large invitation text, complementary keyword, no opaque card'),indent=2))
 
 def compose(out):
  audio_report=mixed_audio(out)
@@ -225,7 +237,8 @@ def compose(out):
  if 'thumbnail' in data:thumbnail(out,images,data)
  advanced=data.get('editing_profile')=='nature-polish-v1';renderers=[]
  if advanced:
-  from .editing import SceneRenderer,render_sequence,title_overlay,FEATURES
+  from .editing import SceneRenderer,ContinuousRain,render_sequence,title_overlay,FEATURES
+  weather=ContinuousRain(seed(data['run_id'],9000))
   renderers=[SceneRenderer(im,d,scene,seed(data['run_id'],1200+i)) for i,(im,d,scene) in enumerate(zip(images,depths,data['scenes']))]
  rng=np.random.default_rng(seed(data['run_id'],801));points=[(float(rng.uniform(0,1280)),float(rng.uniform(0,720)),float(rng.uniform(100,240))) for _ in range(95)]
  started=time.monotonic()
@@ -236,7 +249,7 @@ def compose(out):
   for f in range(SECONDS*FPS):
    t=f/FPS
    if advanced:
-    im=render_sequence(renderers,data['scenes'],t)
+    im=render_sequence(renderers,data['scenes'],t,weather)
     if t<4:im=title_overlay(im,data['title'],t)
     elif int(t//10)>0 and t%10<2.5:im=title_overlay(im,data['scenes'][int(t//10)]['chapter'],t%10,duration=2.5)
    else:

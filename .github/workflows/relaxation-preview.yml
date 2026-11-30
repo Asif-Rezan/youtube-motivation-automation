@@ -191,6 +191,7 @@ jobs:
             output/relaxation-preview/rain-garden-60s.mp4
             output/relaxation-preview/scene-preview.jpg
             output/relaxation-preview/thumbnail.jpg
+            output/relaxation-preview/thumbnail-design.json
             output/relaxation-preview/metadata.json
             output/relaxation-preview/plan.json
             output/relaxation-preview/quality-report.json
