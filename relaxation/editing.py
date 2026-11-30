@@ -73,7 +73,7 @@ class SceneRenderer:
    self.rain.append([(float(random.uniform(0,1280)),float(random.uniform(0,720)),float(random.uniform(*speed)),float(random.uniform(*length)),int(random.integers(*alpha)),width) for _ in range(count)])
   self.rings=[(float(random.uniform(110,1170)),float(random.uniform(400,690)),float(random.uniform(0,1))) for _ in range(26)]
 
- def frame(self,t,camera=None):
+ def frame(self,t,camera=None,*,rain=True):
   kind=camera or self.scene.get('camera','zoom_in');u=max(0,min(1,t/10));ease=smooth(u)
   # Crop margin keeps the camera/foreground shifts away from image borders.
   z=1.045+.022*(1-ease if kind=='zoom_out' else ease);cw=1280/z;ch=720/z
@@ -98,20 +98,31 @@ class SceneRenderer:
   mist=self.mist.transform(SIZE,Image.Transform.AFFINE,(1,0,-t*3,0,1,0),Image.Resampling.BILINEAR)
   mist=ImageChops.multiply(mist,far);mist=mist.point(lambda v:min(22,v*3))
   fog=Image.new('RGBA',SIZE,(214,232,226,0));fog.putalpha(mist);result.alpha_composite(fog)
-  draw=ImageDraw.Draw(layer);wind=38+9*math.sin(t*.3)
-  for group in self.rain:
-   for px,py,speed,length,alpha,width in group:
-    xx=(px+wind*t)%(1280+80)-40;yy=(py+speed*t)%(720+80)-40
-    draw.line((xx,yy,xx+length*wind/speed,yy+length),fill=(209,229,235,alpha),width=width)
   ripples=Image.new('RGBA',SIZE);rd=ImageDraw.Draw(ripples)
   for cx,cy,phase in self.rings:
    age=(t*.7+phase)%1;r=3+age*19;opacity=round(65*(1-age)**1.5)
    rd.ellipse((cx-r,cy-r*.2,cx+r,cy+r*.2),outline=(208,229,230,opacity),width=1)
    if age<.12:rd.line((cx-2,cy,cx,cy-4,cx+2,cy),fill=(218,234,237,int(65*(1-age/.12))),width=1)
   ripples.putalpha(ImageChops.multiply(ripples.getchannel('A'),water));layer.alpha_composite(ripples)
-  result.alpha_composite(layer);return result.convert('RGB')
+  result.alpha_composite(layer)
+  im=result.convert('RGB')
+  return rain_overlay(im,t,self.seed) if rain else im
+
+def rain_overlay(im,t,seed=0):
+ """A single periodic rain field survives scene dissolves and clip boundaries."""
+ random=np.random.default_rng(seed)
+ layer=Image.new('RGBA',im.size);draw=ImageDraw.Draw(layer)
+ for count,speed,length,alpha,width in [(280,240,8,25,1),(180,480,17,48,1),(45,800,28,75,2)]:
+  for _ in range(count):
+   px=float(random.uniform(0,1360));py=float(random.uniform(0,800))
+   # Integer cycles per ten-second reusable clip keep the rain phase continuous.
+   xx=(px+136*t)%1360-40;yy=(py+speed*t)%800-40
+   draw.line((xx,yy,xx+length*136/speed,yy+length),fill=(209,229,235,alpha),width=width)
+ result=im.convert('RGBA');result.alpha_composite(layer);return result.convert('RGB')
 
 def render_sequence(renderers,scenes,t):
- i=min(len(renderers)-1,int(t//10));local=t%10;im=renderers[i].frame(local)
- if local>8 and i+1<len(renderers):im=Image.blend(im,renderers[i+1].frame(0),smooth((local-8)/2))
- return im
+ i=min(len(renderers)-1,int(t//10));local=t%10
+ im=renderers[i].frame(local,rain=False)
+ if local>8 and i+1<len(renderers):
+  im=Image.blend(im,renderers[i+1].frame(local-10,rain=False),smooth((local-8)/2))
+ return rain_overlay(im,t,renderers[0].seed)

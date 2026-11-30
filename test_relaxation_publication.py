@@ -6,7 +6,7 @@ from upload_settings import load_settings
 
 class PublicationTests(unittest.TestCase):
     def package(self):
-        metadata={'snippet':{'description':'alex36917\n00:00 Rain'}}
+        metadata={'snippet':{'description':'alex36917\n00:00 Rain','categoryId':'10'},'status':{'containsSyntheticMedia':True,'selfDeclaredMadeForKids':False},'paidProductPlacementDetails':{'hasPaidProductPlacement':False}}
         return {'seconds':10800,'scenes':[{}]*100,'nature_backend':'field_recording','chapters':'00:00 Rain','youtube':metadata},metadata
     def test_full_package_and_credits_required(self):
         plan,metadata=self.package();validate(plan,metadata)
@@ -22,6 +22,12 @@ class PublicationTests(unittest.TestCase):
         validate(plan,metadata)
         plan['sound_credit']=''
         with self.assertRaises(ValueError):validate(plan,metadata)
+    def test_incorrect_category_ai_and_promotion_disclosures_are_rejected(self):
+        for section,field,value in [('snippet','categoryId','22'),('status','containsSyntheticMedia',False),('status','selfDeclaredMadeForKids',True),('paidProductPlacementDetails','hasPaidProductPlacement',True)]:
+            plan,metadata=self.package()
+            metadata[section][field]=value
+            with self.assertRaises(ValueError):validate(plan,metadata)
+
     def test_music_general_audience_settings(self):
         with patch.dict('os.environ',{'UPLOAD_MODE':'public','PUBLISH_AT':''}):
             settings=load_settings(relaxation=True)

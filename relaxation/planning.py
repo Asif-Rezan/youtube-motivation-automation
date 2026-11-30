@@ -3,7 +3,7 @@ import json,re,copy
 from difflib import SequenceMatcher
 from pathlib import Path
 from jsonschema import validate as check,ValidationError
-from .art_style import STYLE_ID,ART_DIRECTION
+from .art_style import STYLE_ID,ART_DIRECTION,COMPOSITIONS
 
 def obj(**fields):return dict(type='object',properties=fields,required=list(fields),additionalProperties=False)
 def text(n):return dict(type='string',minLength=1,maxLength=n)
@@ -79,8 +79,10 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
   if seconds>60 and image_count>20:
    prompt=prompt.replace('TWENTY distinct reusable scene views','the first TWENTY distinct anchor scene views of a 100-image pool').replace('20 AI images are reused','100 AI images will be reused')
   prompt+=' Rain sound is a licensed real field recording, not AI synthesis; do not claim AI-generated rain. A short rain-source credit will be appended to the description automatically; do not write your own credit or production disclaimer.'
+  prompt+=' Thumbnail headline must create a gentle, honest curiosity gap tied to this specific landscape, such as FIND YOUR QUIET, WHERE TIME SLOWS or YOUR QUIET ESCAPE. Use 2-4 words, avoid generic CALM PIANO labels, medical promises and clickbait. The title must include one relevant emotional power word and accurate piano/rain keywords. Do not repeat the full title on the thumbnail.'
   prompt+=' Thumbnail: choose the most beautiful wide jungle composition with a strong foreground tree/fern or clear river leading line, layered green canopy and luminous natural daylight. Keep clean space for 2-3 large bold headline words. Avoid muddy clutter, excessive mist and artificial colour casts.'
   prompt+=' Visual art direction: '+ART_DIRECTION+' Use natural photographic exposure and lifelike colours; keep consistent real-world weather and lighting across all views.'
+  prompt+=' Packaging must distinguish this episode: title formula is a natural piano/rain search phrase plus one vivid setting detail and one honest emotional power word (SERENE, SOOTHING, PEACEFUL or RESTORATIVE). Avoid vague titles such as Calm Music and avoid stacking uppercase words. Description opening should read like an invitation to the actual scene, then explain instrumental piano plus recorded gentle rain and appropriate reading/study/unwinding uses. Tags: include relaxing piano music, piano and rain, gentle rain sounds, nature ambience, then specific habitat and listener-intent phrases; do not add unrelated trending terms. Choose a thumbnail phrase that complements the title with a quiet invitation or an unanswered sense of place, not a promise of a medical result.'
   prompt+=' SEO: write for people searching for relaxing piano music with gentle rain and nature sounds. Lead the title with a clear relevant search phrase, then this episode-specific jungle setting or emotional benefit; do not include 3 Hours, 180 Minutes or other duration text; keep it readable and original, with one uppercase mood word. The first two description sentences must naturally explain the actual piano, recorded rain, beautiful forest setting. Add 3-5 relevant lowercase hashtags at the end; no sound credits, technical production disclaimers or medical disclaimers in the description. Include relevant relaxation, reading, study or unwinding use cases only when appropriate; no guaranteed outcomes, keyword stuffing, fabricated claims or invented audio. Tags should combine a few accurate broad terms with setting-specific long-tail searches. Chapter titles should each be distinct, readable search-friendly phrases describing this chapter’s actual nature views or calm piano/rain mood, not a repeated keyword list. Never label chapters ocean, waterfall, birds or other sound sources not present in the audio.'
   planning_count=min(image_count,20) if seconds>60 else image_count
   schema=schema_for(seconds,planning_count)
@@ -180,7 +182,8 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
   audio_design='Original AI piano plus verified licensed real rain, quiet-window selection and long overlaps',image_source_size=[1024,576],art_style=STYLE_ID,editing_profile='nature-polish-v1',version=3)
  for i,s in enumerate(data['scenes']):
   s['art_style']=STYLE_ID
-  s.update(index=i,start=i*10,duration=10,seed=seed_fn(run,i),prompt=f"Ultra-realistic nature photograph. {data['environment']}. {s['view']}. {data['lighting']}. Natural colours, realistic vegetation and reflections, accurate soft light, authentic photographic detail. Gentle rain, no people or text.")
+  composition=COMPOSITIONS[i%len(COMPOSITIONS)]
+  s.update(index=i,start=i*10,duration=10,seed=seed_fn(run,i),prompt=f"Ultra-realistic nature photograph. {composition}. {s['view']}. {data['environment']}. {data['lighting']}. Natural colours, realistic vegetation and reflections, accurate soft light, authentic photographic detail. Gentle rain, no people or text.")
  data['music_prompt']='Gentle sparse felt piano, warm ambient pads, slow peaceful tempo, no drums, no vocals or speech. '+data['music_prompt']
  if seconds==60:
   data['chapters']='\n'.join(f'0:{i*10:02d} {s["chapter"]}' for i,s in enumerate(data['scenes']))
@@ -200,7 +203,7 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
  data['attribution_mode']='description'
  data['sound_credit']=('Rain sound: “'+credits['name']+'” by '+credits['author']+'; edited by '+credits['editor']+'/Blanket, adapted for this video. '+credits['source']+' · CC BY 4.0: '+credits['license_url'])
  data['description']+='\n\n'+data['sound_credit']
- data['youtube']=dict(snippet=dict(title=data['title'],description=data['description'],tags=data['tags'],categoryId='10',defaultLanguage='en',defaultAudioLanguage='en'),status=dict(privacyStatus='private',selfDeclaredMadeForKids=False,containsSyntheticMedia=True),paidProductPlacementDetails=dict(hasPaidProductPlacement=False))
+ data['youtube']=dict(snippet=dict(title=data['title'],description=data['description'],tags=data['tags'],categoryId='10',defaultLanguage='en',defaultAudioLanguage='en'),status=dict(privacyStatus='private',selfDeclaredMadeForKids=False,containsSyntheticMedia=True,license='youtube',embeddable=True,publicStatsViewable=True),paidProductPlacementDetails=dict(hasPaidProductPlacement=False))
  data['publishing_blocked']='Review approval required before publication'
  out.mkdir(parents=True,exist_ok=True);(out/'plan.json').write_text(json.dumps(data,indent=2));(out/'metadata.json').write_text(json.dumps(data['youtube'],indent=2))
  store.save(key,(history+[dict(run_id=run,title=data['title'],idea=data['idea'],concept_id=data['concept_id'],environment=data['environment'],thumbnail=data['thumbnail']['headline'])])[-200:])
