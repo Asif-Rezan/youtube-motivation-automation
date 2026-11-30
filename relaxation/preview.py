@@ -197,13 +197,13 @@ def thumbnail(out,images,data):
  im=ImageEnhance.Brightness(im).enhance(1.06)
  headline=data['thumbnail']['headline'].upper();fontpath=next(p for p in [Path('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'),Path('/System/Library/Fonts/Supplemental/Arial Bold.ttf')] if p.exists())
  draw=ImageDraw.Draw(im)
- for size in range(180,89,-2):
+ for size in range(205,89,-2):
   f=ImageFont.truetype(str(fontpath),size);lines=['']
   for word in headline.split():
    candidate=(lines[-1]+' '+word).strip()
-   if draw.textlength(candidate,font=f)>1700 and lines[-1]:lines.append(word)
+   if draw.textlength(candidate,font=f)>1000 and lines[-1]:lines.append(word)
    else:lines[-1]=candidate
-  if len(lines)<=2 and max(draw.textlength(line,font=f) for line in lines)<=1700:break
+  if len(lines)<=3 and max(draw.textlength(line,font=f) for line in lines)<=1000:break
  height=len(lines)*(f.size+25)
  candidates=[(90,65),(90,1080-height-85)]
  chosen=min(candidates,key=lambda p:ImageStat.Stat(im.crop((p[0],p[1],p[0]+1700,p[1]+height)).convert('L').filter(ImageFilter.FIND_EDGES)).mean[0])

@@ -214,7 +214,7 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
  data['attribution_mode']='description'
  data['sound_credit']=('Rain sound: “'+credits['name']+'” by '+credits['author']+'; edited by '+credits['editor']+'/Blanket, adapted for this video. '+credits['source']+' · CC BY 4.0: '+credits['license_url'])
  data['description']+='\n\n'+data['sound_credit']
- data['youtube']=dict(snippet=dict(title=data['title'],description=data['description'],tags=data['tags'],categoryId='10',defaultLanguage='en',defaultAudioLanguage='en'),status=dict(privacyStatus='private',selfDeclaredMadeForKids=False,containsSyntheticMedia=True),paidProductPlacementDetails=dict(hasPaidProductPlacement=False))
+ data['youtube']=dict(snippet=dict(title=data['title'],description=data['description'],tags=data['tags'],categoryId='10',defaultLanguage='en',defaultAudioLanguage='en'),status=dict(privacyStatus='private',selfDeclaredMadeForKids=False,containsSyntheticMedia=True,license='youtube',embeddable=True,publicStatsViewable=True),paidProductPlacementDetails=dict(hasPaidProductPlacement=False))
  data['publishing_blocked']='Review approval required before publication'
  out.mkdir(parents=True,exist_ok=True);(out/'plan.json').write_text(json.dumps(data,indent=2));(out/'metadata.json').write_text(json.dumps(data['youtube'],indent=2))
  store.save(key,(history+[dict(run_id=run,title=data['title'],idea=data['idea'],concept_id=data['concept_id'],environment=data['environment'],thumbnail=data['thumbnail']['headline'])])[-200:])

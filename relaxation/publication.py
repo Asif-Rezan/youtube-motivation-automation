@@ -15,6 +15,8 @@ def validate(plan, metadata):
         raise ValueError('Only the full three-hour episode may be published')
     if metadata != plan['youtube'] or plan.get('nature_backend') != 'field_recording':
         raise ValueError('Metadata or licensed rain source mismatch')
+    if metadata['snippet'].get('categoryId')!='10' or metadata.get('status',{}).get('containsSyntheticMedia') is not True or metadata.get('status',{}).get('selfDeclaredMadeForKids') is not False or metadata.get('paidProductPlacementDetails',{}).get('hasPaidProductPlacement') is not False:
+        raise ValueError('Incorrect Music category, AI, audience or paid promotion disclosure')
     if plan.get('packaging_version',1)>=2:
         snippet,status=metadata['snippet'],metadata['status']
         if (snippet.get('categoryId')!='10' or snippet.get('defaultLanguage')!='en' or snippet.get('defaultAudioLanguage')!='en'

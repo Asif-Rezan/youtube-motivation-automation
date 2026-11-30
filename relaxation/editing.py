@@ -73,7 +73,8 @@ class SceneRenderer:
    self.rain.append([(float(random.uniform(0,1280)),float(random.uniform(0,720)),float(random.uniform(*speed)),float(random.uniform(*length)),int(random.integers(*alpha)),width) for _ in range(count)])
   self.rings=[(float(random.uniform(110,1170)),float(random.uniform(400,690)),float(random.uniform(0,1))) for _ in range(26)]
 
- def frame(self,t,camera=None,include_rain=True):
+ def frame(self,t,camera=None,*,rain=True,include_rain=None):
+  include_rain=rain if include_rain is None else include_rain
   kind=camera or self.scene.get('camera','zoom_in');u=max(0,min(1,t/10));ease=smooth(u)
   # Crop margin keeps the camera/foreground shifts away from image borders.
   z=1.045+.022*(1-ease if kind=='zoom_out' else ease);cw=1280/z;ch=720/z
@@ -142,3 +143,7 @@ def render_sequence(renderers,scenes,t,weather=None):
  if i+1<len(renderers):
   return transition_frame(renderers[i],renderers[i+1],local,scenes[i].get('camera'),scenes[i+1].get('camera'),weather)
  return weather.apply(renderers[i].frame(local,include_rain=False),local)
+
+
+def rain_overlay(im,t,seed=0):
+ return ContinuousRain(seed).apply(im,t)
