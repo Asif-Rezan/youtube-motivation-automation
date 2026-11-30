@@ -195,6 +195,15 @@ def thumbnail(out,images,data):
  im=ImageEnhance.Color(im).enhance(1.18)
  im=ImageEnhance.Contrast(im).enhance(1.12)
  im=ImageEnhance.Brightness(im).enhance(1.06)
+ # Composite visible rain before the headline to preserve text readability.
+ rain=Image.new('RGBA',im.size);rain_draw=ImageDraw.Draw(rain)
+ rng=np.random.default_rng(seed(data.get('run_id','thumbnail'),1801))
+ for count,lengths,opacity,width in [(480,(12,25),65,1),(220,(25,46),105,2),(55,(48,78),145,3)]:
+  for _ in range(count):
+   x=float(rng.uniform(-30,1950));y=float(rng.uniform(-80,1080))
+   length=float(rng.uniform(*lengths))
+   rain_draw.line((x,y,x-length*.22,y+length),fill=(218,237,244,opacity),width=width)
+ im=Image.alpha_composite(im.convert('RGBA'),rain).convert('RGB')
  headline=data['thumbnail']['headline'].upper();fontpath=next(p for p in [Path('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'),Path('/System/Library/Fonts/Supplemental/Arial Bold.ttf')] if p.exists())
  draw=ImageDraw.Draw(im)
  for size in range(205,89,-2):
@@ -222,7 +231,7 @@ def thumbnail(out,images,data):
   if n==0:
    draw.text(point,line.split()[0],font=f,fill=accent,stroke_width=13,stroke_fill='black')
  im.save(out/'thumbnail.jpg',quality=95)
- (out/'thumbnail-design.json').write_text(json.dumps(dict(headline=headline,scene_index=i,placement=list(chosen),font_size=f.size,lines=lines,accent=list(accent),style='photographic scene, large invitation text, complementary keyword, no opaque card'),indent=2))
+ (out/'thumbnail-design.json').write_text(json.dumps(dict(headline=headline,scene_index=i,placement=list(chosen),font_size=f.size,lines=lines,accent=list(accent),style='photographic scene with layered visible rain, large invitation text, complementary keyword, no opaque card'),indent=2))
 
 def compose(out):
  audio_report=mixed_audio(out)
