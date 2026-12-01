@@ -46,6 +46,15 @@ class PackagingTests(unittest.TestCase):
   self.assertEqual(set(Counter(s['shot_family'] for s in scenes).values()),{5})
   self.assertEqual(len({s['composition_brief'] for s in scenes}),100)
   self.assertTrue(all(s['water_region']=='none' for s in scenes if s['shot_family']=='rain_leaf_detail'))
+ def test_background_mix_includes_animals_and_landscapes_without_changing_the_idea(self):
+  scenes=[dict(view='Existing jungle detail',water_region='lower_center') for _ in range(100)]
+  apply_briefs(scenes)
+  families=Counter(s['shot_family'] for s in scenes)
+  animals={'rainforest_bird','forest_butterfly','tree_frog','waterside_animal'}
+  self.assertEqual(sum(families[name] for name in animals),20)
+  self.assertTrue({'river_bend','forest_path','tropical_flowers','still_lagoon','canopy_layers'} <= families.keys())
+  self.assertTrue(all(s['view']=='Existing jungle detail' for s in scenes))
+
  def test_power_word_is_enforced_and_prompt_pairs_title_with_curiosity(self):
   data=package();data['title']='Piano and Rain in a Highland Forest'
   with tempfile.TemporaryDirectory() as tmp,patch('storage.Store') as store,patch('lyrics_cpu.request_story') as ai:
