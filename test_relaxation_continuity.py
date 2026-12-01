@@ -55,14 +55,14 @@ class PackagingTests(unittest.TestCase):
   self.assertTrue({'river_bend','forest_path','tropical_flowers','still_lagoon','canopy_layers'} <= families.keys())
   self.assertTrue(all(s['view']=='Existing jungle detail' for s in scenes))
 
- def test_power_word_is_enforced_and_prompt_pairs_title_with_curiosity(self):
+ def test_power_word_is_enforced_and_prompt_prioritizes_listening(self):
   data=package();data['title']='Piano and Rain in a Highland Forest'
   with tempfile.TemporaryDirectory() as tmp,patch('storage.Store') as store,patch('lyrics_cpu.request_story') as ai:
    store.return_value.load.side_effect=[INITIAL_HISTORY,None];ai.return_value={'choices':[{'message':{'content':json.dumps(data)}}]}
    result=generate(Path(tmp),'curiosity',seed)
    self.assertRegex(result['title'],r'\b(SOOTHING|SERENE|PEACEFUL|CALM|TRANQUIL|DREAMY)\b')
-   prompt=ai.call_args.args[1]['messages'][0]['content'];self.assertIn('curiosity gap',prompt);self.assertIn('first 60 title characters',prompt)
-   self.assertEqual(result['packaging_version'],2)
+   prompt=ai.call_args.args[1]['messages'][0]['content'];self.assertIn('LISTENING-FIRST PACKAGING',prompt);self.assertIn('first 60 title characters',prompt)
+   self.assertEqual(result['packaging_version'],3)
  def test_thumbnail_is_bounded_and_records_complementary_accent(self):
   with tempfile.TemporaryDirectory() as tmp:
    out=Path(tmp);thumbnail(out,[Image.new('RGB',(1024,576),(40,90,50))],dict(thumbnail=dict(scene_index=0,headline='BEYOND THE CANOPY')))

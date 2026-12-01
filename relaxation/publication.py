@@ -28,6 +28,9 @@ def validate(plan, metadata):
         tags=snippet.get('tags',[])
         if not 8<=len(tags)<=15 or len(','.join(tags))>450 or len(set(t.lower() for t in tags))!=len(tags) or len(snippet['description'])>5000:
             raise ValueError('Invalid relaxation search metadata budget')
+    if plan.get('packaging_version',1)>=3:
+        from .listening_packaging import validate as validate_listening
+        validate_listening(dict(title=metadata['snippet']['title'],description=metadata['snippet']['description'],thumbnail=plan['thumbnail']))
     credit=plan.get('sound_credit','') if plan.get('attribution_mode')=='video_outro' else metadata['snippet']['description']
     if 'alex36917' not in credit or plan['chapters'] not in metadata['snippet']['description']:
         raise ValueError('Rain attribution and chapters are required')

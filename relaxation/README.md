@@ -242,3 +242,9 @@ audio language, not made for kids, synthetic-media disclosure, no paid placement
 and metadata length limits before publishing. The existing pipeline still reads
 back actual YouTube settings and publication before cleanup. No CTR, search-rank
 or virality outcome is guaranteed.
+
+### Listening-first packaging
+
+New AI plans use `packaging_version: 3` / `listening-first-v1`. The idea, nature setting, scenes, audio pipeline, publishing destinations, cleanup and schedule stay unchanged. Titles identify piano and rain within the first 60 characters. Description openings identify both sounds. AI thumbnail headlines are fresh 2–4 word audio/listening invitations (one intended use case), rather than wildlife/documentary/mystery hooks. The renderer adds a small truthful `PIANO + RAIN` label over the existing nature artwork, retaining complementary headline colours and full-HD output.
+
+Generation validates this promise inside the existing bounded correction/retry loop; publication validates it again for v3 plans. Rejected attempts retain useful diagnostics. Existing completed or partial publication plans are not rewritten or retroactively rejected by the new policy. Resume legacy episodes with their original saved metadata; new episodes receive the listening-first direction. This improves expectation matching but cannot guarantee the type of viewer or a retention uplift.

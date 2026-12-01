@@ -81,9 +81,8 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
   prompt+=' Rain sound is a licensed real field recording, not AI synthesis; do not claim AI-generated rain. A short rain-source credit will be appended to the description automatically; do not write your own credit or production disclaimer.'
   prompt+=' Thumbnail: choose the most beautiful wide jungle composition with a strong foreground tree/fern or clear river leading line, layered green canopy and luminous natural daylight. Keep clean space for 2-4 large bold headline words. Avoid muddy clutter, excessive mist and artificial colour casts.'
   prompt+=' Visual variety: do not write twenty almost identical river/fern pictures. Balance wide river bends, open forest glades, giant tree roots, layered canopy vistas, rain-leaf close-ups, moss-covered rocks, quiet reflecting pools, winding forest paths and small rock cascades (visual only). Within the same plausible rainforest region and weather, vary shot scale, dominant foreground subject, river geometry, focal point and camera elevation. Avoid repeating one centered stream composition.'
-  prompt+=' Thumbnail/title pairing: the title supplies clear piano/rain search intent; the thumbnail invites discovery of a beautiful place or sensory moment without repeating the title. Think of three headline ideas, choose the strongest episode-specific 2-4 word invitation/curiosity gap. Avoid generic labels like PEACEFUL RAIN, CALM MUSIC or RELAXING PIANO, miracle claims, fear bait, fake secrets or promises the video cannot fulfil. Use scenic invitations such as BEYOND THE CANOPY or FOLLOW THE RAIN only when the actual imagery supports them; create new wording for this episode.'
-  curiosity_angles=['invite a quiet journey beyond a visible natural frame','invite the viewer to follow a river leading line into the forest','focus on a beautiful small rain detail viewers could overlook','contrast the lush wild setting with a peaceful listening moment','invite discovery around a visible river bend','invite exploration of layers beneath a majestic canopy']
-  prompt+=' This episode thumbnail creative angle: '+curiosity_angles[seed_fn(run,551)%len(curiosity_angles)]+'. Keep it truthful to the selected image and distinct from recent thumbnail wording: '+json.dumps([row.get('thumbnail','') for row in history[-20:]])
+  from .listening_packaging import DIRECTION
+  prompt+=' '+DIRECTION+' Recent thumbnail wording: '+json.dumps([row.get('thumbnail','') for row in history[-20:]])
   prompt+=' Search packaging: use the main accurate piano/rain search intent within the first 60 title characters, then a distinctive scene or mood; avoid repetitive keyword strings. Description opening should clearly name gentle piano music, recorded rain sounds and this actual forest setting. Use complementary long-tail tags rather than variations of the same phrase.'
   prompt+=' Visual art direction: '+ART_DIRECTION+' Use natural photographic exposure and lifelike colours; keep consistent real-world weather and lighting across all views.'
   prompt+=' SEO: write for people searching for relaxing piano music with gentle rain and nature sounds. Lead the title with a clear relevant search phrase, then this episode-specific jungle setting or emotional benefit; do not include 3 Hours, 180 Minutes or other duration text; keep it readable and original, with one uppercase mood word. The first two description sentences must naturally explain the actual piano, recorded rain, beautiful forest setting. Add 3-5 relevant lowercase hashtags at the end; no sound credits, technical production disclaimers or medical disclaimers in the description. Include relevant relaxation, reading, study or unwinding use cases only when appropriate; no guaranteed outcomes, keyword stuffing, fabricated claims or invented audio. Tags should combine a few accurate broad terms with setting-specific long-tail searches. Chapter titles should each be distinct, readable search-friendly phrases describing this chapter’s actual nature views or calm piano/rain mood, not a repeated keyword list. Never label chapters ocean, waterfall, birds or other sound sources not present in the audio.'
@@ -111,7 +110,11 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
        if normalize(candidate) not in previous:
         scene['view']=candidate;identity=normalize(candidate);break
      previous.add(identity)
+    from .listening_packaging import validate as validate_listening
+    validate_listening(data)
     validate(data,history,seconds,planning_count)
+    from .listening_packaging import POLICY
+    data['packaging_policy']=POLICY
     diagnostics.append(dict(attempt=attempt+1,accepted=True))
     (out/'planning-diagnostics.json').write_text(json.dumps(diagnostics,indent=2))
     break
@@ -206,7 +209,11 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
    data['title']=re.sub(r'\b'+mood+r'\b',mood,data['title'],count=1,flags=re.I);break
  else:data['title']=mood_words[seed_fn(run,550)%len(mood_words)]+' '+data['title']
  if len(data['title'])>95:data['title']=data['title'][:96].rsplit(' ',1)[0]
- data['packaging_version']=2
+ from .listening_packaging import POLICY,AUDIO_LABEL,validate as validate_listening
+ data['packaging_version']=3 if data.get('packaging_policy')==POLICY else 2
+ if data['packaging_version']==3:
+  data['thumbnail']['audio_label']=AUDIO_LABEL
+  validate_listening(data)
  description=re.sub(r'#[A-Za-z0-9_]+','',data['description']).strip()
  data['description']=description+'\n\nChapters\n'+data['chapters']+'\n\n#relaxingpianomusic #rainsounds #junglerain #natureambience #relaxation'
  from .field_rain import ASSETS

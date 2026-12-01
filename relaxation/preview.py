@@ -214,7 +214,7 @@ def thumbnail(out,images,data):
    else:lines[-1]=candidate
   if len(lines)<=3 and max(draw.textlength(line,font=f) for line in lines)<=1000:break
  height=len(lines)*(f.size+25)
- candidates=[(90,65),(90,1080-height-85)]
+ candidates=[(90,65),(90,1080-height-(175 if data.get('packaging_version',1)>=3 else 85))]
  chosen=min(candidates,key=lambda p:ImageStat.Stat(im.crop((p[0],p[1],p[0]+1700,p[1]+height)).convert('L').filter(ImageFilter.FIND_EDGES)).mean[0])
  # Soft local shade improves mobile readability without an opaque text card.
  shade=Image.new('RGBA',im.size);sd=ImageDraw.Draw(shade)
@@ -230,8 +230,15 @@ def thumbnail(out,images,data):
   draw.text(point,line,font=f,fill='white',stroke_width=13,stroke_fill='black')
   if n==0:
    draw.text(point,line.split()[0],font=f,fill=accent,stroke_width=13,stroke_fill='black')
+ audio_label=None
+ if data.get('packaging_version',1)>=3:
+  from .listening_packaging import AUDIO_LABEL
+  audio_label=AUDIO_LABEL
+  label_font=ImageFont.truetype(str(fontpath),72)
+  # Leave the bottom-right corner clear for YouTube's duration badge.
+  draw.text((90,1080-125),audio_label,font=label_font,fill='white',stroke_width=5,stroke_fill='black')
  im.save(out/'thumbnail.jpg',quality=95)
- (out/'thumbnail-design.json').write_text(json.dumps(dict(headline=headline,scene_index=i,placement=list(chosen),font_size=f.size,lines=lines,accent=list(accent),style='photographic scene with layered visible rain, large invitation text, complementary keyword, no opaque card'),indent=2))
+ (out/'thumbnail-design.json').write_text(json.dumps(dict(headline=headline,audio_label=audio_label,scene_index=i,placement=list(chosen),font_size=f.size,lines=lines,accent=list(accent),style='photographic scene with layered visible rain, large invitation text, complementary keyword, no opaque card'),indent=2))
 
 def compose(out):
  audio_report=mixed_audio(out)
