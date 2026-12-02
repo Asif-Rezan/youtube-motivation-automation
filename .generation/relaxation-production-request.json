@@ -1,1 +1,1 @@
-{"request": "validation-recovery-20261126T094804Z", "seconds": 10800, "publish_youtube": true, "publish_facebook": true, "drive_cleanup": true, "image_workers": 20, "images_per_worker": 5}
+{"request": "midnight-schedule-new-full-20261202T045139Z", "seconds": 10800, "publish_youtube": true, "publish_facebook": true, "drive_cleanup": true, "image_workers": 20, "images_per_worker": 5}
