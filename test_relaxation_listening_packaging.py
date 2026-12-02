@@ -24,7 +24,7 @@ class ListeningPackagingTests(unittest.TestCase):
  def test_retry_corrects_packaging_without_changing_idea(self):
   original=package();bad=copy.deepcopy(original);bad['thumbnail']['headline']='BEYOND THE CANOPY'
   def reply(data):return {'choices':[{'message':{'content':json.dumps(data)}}]}
-  with tempfile.TemporaryDirectory() as directory,patch('storage.Store') as store,patch('lyrics_cpu.request_story',side_effect=[reply(bad),reply(original)]) as ai:
+  with tempfile.TemporaryDirectory() as directory,patch('storage.Store') as store,patch('lyrics_cpu.request_story',side_effect=[reply(bad),reply(dict(title=original['title'],description=original['description'],headline=original['thumbnail']['headline']))]) as ai:
    store.return_value.load.side_effect=[INITIAL_HISTORY,None]
    result=generate(Path(directory),'listening',seed)
    self.assertEqual(ai.call_count,2)
@@ -63,3 +63,15 @@ class ListeningPackagingTests(unittest.TestCase):
    store.return_value.load.side_effect=[INITIAL_HISTORY,saved]
    result=generate(Path(directory),'partial',seed)
    self.assertEqual(result['packaging_version'],2);self.assertEqual(result['thumbnail']['headline'],'BEYOND THE CANOPY');ai.assert_not_called()
+
+ def test_single_word_thumbnail_repairs_only_copy_and_keeps_scene_work(self):
+  original=package();bad=copy.deepcopy(original);bad['thumbnail']['headline']='SOOTHING'
+  fixed=dict(title=original['title'],description=original['description'],headline='QUIET PIANO RAIN')
+  def reply(data):return {'choices':[{'message':{'content':json.dumps(data)}}]}
+  with tempfile.TemporaryDirectory() as directory,patch('storage.Store') as store,patch('lyrics_cpu.request_story',side_effect=[reply(bad),reply(fixed)]) as ai:
+   store.return_value.load.side_effect=[INITIAL_HISTORY,None]
+   result=generate(Path(directory),'repair',seed)
+  self.assertEqual(ai.call_count,2)
+  self.assertEqual(result['thumbnail']['headline'],'QUIET PIANO RAIN')
+  self.assertEqual([s['view'] for s in result['scenes']],[s['view'] for s in original['scenes']])
+  self.assertEqual(set(ai.call_args.args[1]['response_format']['json_schema']['schema']['properties']),{'title','description','headline'})
