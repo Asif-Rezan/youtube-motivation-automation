@@ -75,3 +75,22 @@ class ListeningPackagingTests(unittest.TestCase):
   self.assertEqual(result['thumbnail']['headline'],'QUIET PIANO RAIN')
   self.assertEqual([s['view'] for s in result['scenes']],[s['view'] for s in original['scenes']])
   self.assertEqual(set(ai.call_args.args[1]['response_format']['json_schema']['schema']['properties']),{'title','description','headline'})
+
+ def test_model_schema_failure_is_caught_and_retried_with_saved_diagnostic(self):
+  from lyrics_cpu import StoryGenerationError
+  original=package()
+  with tempfile.TemporaryDirectory() as directory,patch('storage.Store') as store,patch('lyrics_cpu.request_story',side_effect=[StoryGenerationError('Qwen returned incomplete or invalid JSON'),{'choices':[{'message':{'content':json.dumps(original)}}]}]) as ai:
+   store.return_value.load.side_effect=[INITIAL_HISTORY,None]
+   result=generate(Path(directory),'json-repair',seed)
+   report=json.loads((Path(directory)/'planning-diagnostics.json').read_text())
+   self.assertEqual(len(report),2);self.assertFalse(report[0]['accepted']);self.assertTrue(report[1]['accepted'])
+   self.assertNotEqual(ai.call_args_list[0].args[1]['seed'],ai.call_args_list[1].args[1]['seed'])
+   self.assertNotIn('pattern',ai.call_args_list[0].args[1]['response_format']['json_schema']['schema']['properties']['thumbnail']['properties']['headline'])
+   self.assertEqual(result['idea'],original['idea'])
+ def test_persistent_model_failure_is_bounded_and_records_every_attempt(self):
+  from lyrics_cpu import StoryGenerationError
+  with tempfile.TemporaryDirectory() as directory,patch('storage.Store') as store,patch('lyrics_cpu.request_story',side_effect=StoryGenerationError('Qwen returned incomplete or invalid JSON')) as ai:
+   store.return_value.load.side_effect=[INITIAL_HISTORY,None]
+   with self.assertRaisesRegex(ValueError,'AI relaxation package failed validation'):generate(Path(directory),'bad-json',seed)
+   self.assertEqual(ai.call_count,3)
+   self.assertEqual(len(json.loads((Path(directory)/'planning-diagnostics.json').read_text())),3)

@@ -17,7 +17,6 @@ INITIAL_HISTORY=[dict(title='Rain Garden — Gentle Piano & Soft Rain',idea='Tro
 def normalize(s):return ' '.join(re.findall(r'[a-z0-9]+',s.lower()))
 def schema_for(seconds=60,image_count=6):
  schema=copy.deepcopy(SCHEMA)
- schema['properties']['thumbnail']['properties']['headline']['pattern']=r'^[A-Za-z]+(?: [A-Za-z]+){1,3}$'
  schema['properties']['scenes'].update(minItems=image_count,maxItems=image_count)
  schema['properties']['thumbnail']['properties']['scene_index']['maximum']=image_count-1
  if seconds>60:
@@ -43,7 +42,7 @@ def validate(data,history,seconds=60,image_count=6):
 
 def generate(out,run,seed_fn,seconds=60,image_count=6):
  from storage import Store
- from lyrics_cpu import request_story,MODEL_ID
+ from lyrics_cpu import request_story,MODEL_ID,StoryGenerationError
  store=Store();key='relaxation/ideas.json';history=store.load(key,INITIAL_HISTORY)
  checkpoint=f'relaxation/{"previews" if seconds==60 else "production-drafts"}/{run}/plan.json';saved=store.load(checkpoint,None)
  if saved and not saved.get('planning_in_progress'):
@@ -92,8 +91,8 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
   errors=[];diagnostics=[]
   out.mkdir(parents=True,exist_ok=True)
   for attempt in range(3):
-   response=request_story('chat/completions',dict(messages=[dict(role='user',content=prompt+' Corrections from rejected attempts: '+'; '.join(errors))],response_format=dict(type='json_schema',json_schema=dict(schema=schema)),seed=seed_fn(run,500+attempt),max_completion_tokens=2500 if seconds==60 else 6000,validation_attempts=2))
    try:
+    response=request_story('chat/completions',dict(messages=[dict(role='user',content=prompt+' Corrections from rejected attempts: '+'; '.join(errors))],response_format=dict(type='json_schema',json_schema=dict(schema=schema)),seed=seed_fn(run,500+attempt),max_completion_tokens=2500 if seconds==60 else 6000,validation_attempts=2))
     data=json.loads(response['choices'][0]['message']['content'])
     # Normalize safe formatting defects, preserving AI-authored subject matter.
     data['tags']=list(dict.fromkeys(' '.join(t.lower().split()) for t in data['tags']))
@@ -114,7 +113,7 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
     try:validate_listening(data)
     except ValueError as error:
      # Keep accepted scene work; repair only short consumer-facing copy.
-     repair_schema=obj(title=text(95),description=text(1600),headline=dict(type='string',maxLength=28,pattern=r'^[A-Za-z]+(?: [A-Za-z]+){1,3}$'))
+     repair_schema=obj(title=text(95),description=text(1600),headline=text(28))
      for repair in range(2):
       reply=request_story('chat/completions',dict(messages=[dict(role='user',content='Repair ONLY this listening package. '+DIRECTION+' Constraint: '+str(error)+'. Preserve the actual environment and idea: '+json.dumps({k:data[k] for k in ['title','description','idea','environment','thumbnail']})+'. Avoid recent titles/headlines: '+json.dumps([{k:r.get(k,'') for k in ['title','thumbnail']} for r in history[-20:]]))],response_format=dict(type='json_schema',json_schema=dict(schema=repair_schema)),seed=seed_fn(run,800+attempt*10+repair),max_completion_tokens=1000,validation_attempts=2))
       fixed=json.loads(reply['choices'][0]['message']['content']);check(fixed,repair_schema)
@@ -129,8 +128,9 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
     diagnostics.append(dict(attempt=attempt+1,accepted=True))
     (out/'planning-diagnostics.json').write_text(json.dumps(diagnostics,indent=2))
     break
-   except (ValueError,ValidationError,KeyError,TypeError) as error:
-    if isinstance(error,ValidationError):
+   except (ValueError,ValidationError,KeyError,TypeError,StoryGenerationError) as error:
+    if isinstance(error,StoryGenerationError):reason='AI JSON generation failed; retrying with a fresh seed and the same validated constraints'
+    elif isinstance(error,ValidationError):
      reason='Schema '+str(error.validator)+' at '+'.'.join(map(str,error.absolute_path))+': '+error.message[:200]
     elif isinstance(error,json.JSONDecodeError):reason='AI response was not valid JSON'
     elif isinstance(error,(KeyError,TypeError)):reason='AI package structure was incomplete'
