@@ -25,6 +25,12 @@ def schema_for(seconds=60,image_count=6):
   schema['required'].append('chapter_titles')
  return schema
 
+def subject_similarity(left,right):
+ # Shared niche/search words are not evidence that two visual concepts repeat.
+ common=set('a an the and with of for in on by gentle soft relaxing relaxation calm peaceful soothing piano music rain sounds nature ambience ambient felt pads warm original recorded steady'.split())
+ a=set(normalize(left).split())-common;b=set(normalize(right).split())-common
+ return len(a&b)/len(a|b) if a|b else 1.0
+
 def validate(data,history,seconds=60,image_count=6):
  check(data,schema_for(seconds,image_count))
  if not data['title'].strip():raise ValueError('A readable search-specific title is required')
@@ -36,8 +42,8 @@ def validate(data,history,seconds=60,image_count=6):
   same_environment=not old.get('environment') or SequenceMatcher(None,normalize(old['environment']),normalize(data['environment'])).ratio()>.85
   same_title=normalize(old['title'])==normalize(data['title'])
   same_idea=normalize(old['idea'])==normalize(data['idea'])
-  if same_title or (same_environment and SequenceMatcher(None,normalize(old['title']),normalize(data['title'])).ratio()>.85):raise ValueError('Title too close to a previous episode')
-  if same_idea or (same_environment and SequenceMatcher(None,normalize(old['idea']),normalize(data['idea'])).ratio()>.85):raise ValueError('Idea too close to a previous episode')
+  if same_title or (same_environment and subject_similarity(old['title'],data['title'])>.85):raise ValueError('Title too close to a previous episode')
+  if same_idea or (same_environment and subject_similarity(old['idea'],data['idea'])>.85):raise ValueError('Idea too close to a previous episode')
  return data
 
 def generate(out,run,seed_fn,seconds=60,image_count=6):
@@ -109,7 +115,8 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
        if normalize(candidate) not in previous:
         scene['view']=candidate;identity=normalize(candidate);break
      previous.add(identity)
-    from .listening_packaging import validate as validate_listening
+    from .listening_packaging import validate as validate_listening,normalize_format
+    # Normalize only after repair so semantic mismatches still receive AI correction.
     try:validate_listening(data)
     except ValueError as error:
      # Keep accepted scene work; repair only short consumer-facing copy.
@@ -118,6 +125,7 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
       reply=request_story('chat/completions',dict(messages=[dict(role='user',content='Repair ONLY this listening package. '+DIRECTION+' Constraint: '+str(error)+'. Preserve the actual environment and idea: '+json.dumps({k:data[k] for k in ['title','description','idea','environment','thumbnail']})+'. Avoid recent titles/headlines: '+json.dumps([{k:r.get(k,'') for k in ['title','thumbnail']} for r in history[-20:]]))],response_format=dict(type='json_schema',json_schema=dict(schema=repair_schema)),seed=seed_fn(run,800+attempt*10+repair),max_completion_tokens=1000,validation_attempts=2))
       fixed=json.loads(reply['choices'][0]['message']['content']);check(fixed,repair_schema)
       data.update(title=fixed['title'],description=fixed['description']);data['thumbnail']['headline']=fixed['headline']
+      normalize_format(data)
       try:validate_listening(data);break
       except ValueError as next_error:error=next_error
      else:raise error

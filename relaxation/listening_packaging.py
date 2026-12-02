@@ -32,3 +32,22 @@ def validate(data):
   if re.search(r'\?|\b(documentary|safari|wildlife|secrets?|survive|survival|take over|what happens|travel guide)\b',value,re.I):
    raise ValueError('Listening packaging cannot promise documentary, animal drama or mystery content')
  return data
+
+
+def normalize_format(data):
+ """Repair layout/audio labels using supplied copy and known audio, never scenic bait."""
+ title=data['title']
+ if not re.search(r'\bpiano\b',title[:60],re.I) or not re.search(r'\brain(?:fall|sounds)?\b',title[:60],re.I):
+  title='Piano & Rain — '+title
+  data['title']=title if len(title)<=95 else title[:96].rsplit(' ',1)[0]
+ headline=data['thumbnail']['headline']
+ words=re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?",headline)
+ if len(words)==1:
+  # Retain the AI mood word; append only the actual audio sources, not new claims.
+  words=list(dict.fromkeys([words[0].upper(),'PIANO','RAIN']))
+ if len(words)>4:
+  windows=[words[i:i+4] for i in range(len(words)-3)]
+  words=next((w for w in windows if re.search(r'\b(piano|music|rain|reading|focus|unwind|relax|sleep|bedtime)\b',' '.join(w),re.I)),words[:4])
+ while len(' '.join(words))>28 and len(words)>2:words.pop()
+ if '?' not in headline:data['thumbnail']['headline']=' '.join(words)
+ return data

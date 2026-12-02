@@ -94,3 +94,15 @@ class ListeningPackagingTests(unittest.TestCase):
    with self.assertRaisesRegex(ValueError,'AI relaxation package failed validation'):generate(Path(directory),'bad-json',seed)
    self.assertEqual(ai.call_count,3)
    self.assertEqual(len(json.loads((Path(directory)/'planning-diagnostics.json').read_text())),3)
+
+ def test_repair_normalizes_ai_one_word_headline_and_late_audio_title(self):
+  from relaxation.listening_packaging import normalize_format
+  data=package();data['title']='A luminous jungle clearing with CALM piano music and soft rain'
+  data['thumbnail']['headline']='SERENE'
+  normalize_format(data);validate(data)
+  self.assertTrue(data['title'].startswith('Piano & Rain'))
+  self.assertEqual(data['thumbnail']['headline'],'SERENE PIANO RAIN')
+ def test_common_niche_prose_does_not_make_distinct_visual_subjects_duplicates(self):
+  from relaxation.planning import subject_similarity
+  self.assertLess(subject_similarity('Gentle relaxing piano music with steady recorded rain beside giant mahogany roots','Gentle relaxing piano music with steady recorded rain beside a moonlit orchid glade'),.85)
+  self.assertGreater(subject_similarity('Giant mahogany roots in rain','Giant mahogany roots with soft rain'),.85)
