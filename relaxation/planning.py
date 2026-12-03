@@ -46,6 +46,22 @@ def validate(data,history,seconds=60,image_count=6):
   if same_idea or (same_environment and subject_similarity(old['idea'],data['idea'])>.85):raise ValueError('Idea too close to a previous episode')
  return data
 
+def fresh_concept(request,history,seed):
+ """Choose a small novel visual brief before paying to regenerate a full plan."""
+ schema=obj(idea=text(260),concept_id=text(90),environment=text(150))
+ response=request('chat/completions',dict(messages=[dict(role='user',content=
+  'Create ONLY a new nature relaxation episode concept, not metadata or scenes. Same gentle piano and recorded rain niche. '
+  'Pick a physically different nature environment and focal subject from all prior concepts below. '
+  'You may use misty mountain forest, wet coastal woodland, bamboo groves, meadow streams or tropical jungle; never just rename an old concept. '
+  'Make idea describe the distinctive location and foreground subject, not generic piano/rain prose. '
+  'Return idea, unique meaningful concept_id and environment. Previous concepts: '+json.dumps(history[-30:]))],
+  response_format=dict(type='json_schema',json_schema=dict(schema=schema)),seed=seed,max_completion_tokens=500,validation_attempts=2))
+ value=json.loads(response['choices'][0]['message']['content']);check(value,schema)
+ for old in history:
+  if normalize(value['concept_id'])==normalize(old['concept_id']) or subject_similarity(value['idea'],old['idea'])>.85:
+   raise ValueError('Concept-only retry repeated a prior episode')
+ return value
+
 def generate(out,run,seed_fn,seconds=60,image_count=6):
  from storage import Store
  from lyrics_cpu import request_story,MODEL_ID,StoryGenerationError
@@ -61,7 +77,7 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
   prompt=('Create ONE original one-minute relaxation music preview, adults/general audience. '
    'Niche stays calming piano music and nature rain ambience. Fresh idea, title, description, search-specific tags, setting, lighting, palette, six scene views and thumbnail headline. '
    'All six views MUST belong to ONE coherent physical environment, weather and lighting, like six views of the same peaceful place. '
-   'Choose a NEW environment/concept unlike the history; choose beautiful Amazon-inspired tropical rainforest, lush jungle riverbanks, emerald fern valleys, ancient rainforest trees or a peaceful tropical forest stream. Vary the location and viewpoint within this nature niche. '
+   'Choose a NEW natural environment/concept unlike the history, such as tropical rainforest, bamboo woodland, fern valley, wet mountain forest, meadow creek or coastal woodland. Vary the location and focal subject within this nature niche. '
    'All scenes outdoors with gentle rain; no people, no indoor shelter/windows. No unrelated travel montage. '
    'Keep MUSIC STYLE gentle sparse felt piano and warm pads, slow tempo, no drums, no vocals, no speech, no sudden loud notes. This successful piano style is required, but compose a new melody. '
    'The rain prompt must describe only soft steady rain on leaves or water, no music, voices or thunder. '
@@ -72,7 +88,7 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
    'Creative seed '+str(seed_fn(run,500))+'. Avoid recent episode concepts and similar titles: '+json.dumps(history[-30:]))
   if seconds>60:
    prompt=('Create a fresh THREE-HOUR relaxation piano and nature-rain video package, not a one-minute preview. '
-    'Stay in the calming piano and nature ambience niche. Choose ONE coherent outdoor setting, lighting, gentle rainy weather and colour palette, different from recent history. Focus on beautiful jungle and Amazon-inspired rainforest nature: lush green trees, fern-lined streams, layered canopy and peaceful river views. '
+    'Stay in the calming piano and nature ambience niche. Choose ONE coherent outdoor setting, lighting, gentle rainy weather and colour palette, different from recent history. Use a varied natural environment: tropical jungle, bamboo woodland, fern valley, wet mountain forest, meadow creek or coastal woodland; choose a new distinctive location and focal subject. '
     'Write an original concise search-specific title WITHOUT duration, original description, 8-15 unique relevant SEO tags under 450 combined characters, meaningful concept_id, environment, lighting, palette, '
     'gentle sparse felt piano/warm pads music_prompt, steady gentle rain_prompt, thumbnail brief, TWENTY distinct reusable scene views, and TWELVE chapter_titles. '
     'Chapters start every 15 minutes. They describe visual/mood progression within this same setting; do not claim ocean/waterfall/birds audio unless it is actually present. '
@@ -96,8 +112,15 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
   schema=schema_for(seconds,planning_count)
   errors=[];diagnostics=[]
   out.mkdir(parents=True,exist_ok=True)
+  novelty_repair=False
   for attempt in range(3):
    try:
+    if novelty_repair:
+     concept=fresh_concept(request_story,history,seed_fn(run,1700+attempt))
+     for field,value in concept.items():schema['properties'][field]['enum']=[value]
+     prompt+=' REQUIRED new visual brief for every scene: '+json.dumps(concept)
+     (out/'concept-recovery.json').write_text(json.dumps(concept,indent=2))
+     novelty_repair=False
     response=request_story('chat/completions',dict(messages=[dict(role='user',content=prompt+' Corrections from rejected attempts: '+'; '.join(errors))],response_format=dict(type='json_schema',json_schema=dict(schema=schema)),seed=seed_fn(run,500+attempt),max_completion_tokens=2500 if seconds==60 else 6000,validation_attempts=2))
     data=json.loads(response['choices'][0]['message']['content'])
     # Normalize safe formatting defects, preserving AI-authored subject matter.
@@ -143,6 +166,7 @@ def generate(out,run,seed_fn,seconds=60,image_count=6):
     elif isinstance(error,json.JSONDecodeError):reason='AI response was not valid JSON'
     elif isinstance(error,(KeyError,TypeError)):reason='AI package structure was incomplete'
     else:reason=str(error)[:300]
+    novelty_repair=isinstance(error,ValueError) and any(word in reason.lower() for word in ['previous episode','repeated episode','repeated a prior episode'])
     errors.append(reason)
     diagnostics.append(dict(attempt=attempt+1,accepted=False,reason=reason))
     (out/'planning-diagnostics.json').write_text(json.dumps(diagnostics,indent=2))

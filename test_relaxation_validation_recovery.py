@@ -32,3 +32,18 @@ class ValidationRecoveryTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp,patch('storage.Store') as store,patch('lyrics_cpu.request_story') as ai:
    store.return_value.load.side_effect=[[old],None];ai.return_value={'choices':[{'message':{'content':json.dumps(data)}}]}
    with self.assertRaisesRegex(ValueError,'Repeated episode concept'):generate(Path(tmp),'123',seed)
+
+ def test_fresh_concept_is_selected_before_regenerating_scene_plan(self):
+  from relaxation.planning import fresh_concept
+  from unittest.mock import Mock
+  value=dict(idea='Wet basalt coastal woodland above a tidal inlet',environment='Coastal basalt woodland',concept_id='basalt-tidal-woodland')
+  request=Mock(return_value={'choices':[{'message':{'content':json.dumps(value)}}]})
+  self.assertEqual(fresh_concept(request,INITIAL_HISTORY,4),value)
+  self.assertEqual(request.call_args.args[1]['max_completion_tokens'],500)
+ def test_concept_recovery_rejects_repeated_concept(self):
+  from relaxation.planning import fresh_concept
+  from unittest.mock import Mock
+  old=INITIAL_HISTORY[0]
+  value={k:old[k] for k in ['idea','environment','concept_id']}
+  request=Mock(return_value={'choices':[{'message':{'content':json.dumps(value)}}]})
+  with self.assertRaisesRegex(ValueError,'repeated a prior episode'):fresh_concept(request,INITIAL_HISTORY,4)
