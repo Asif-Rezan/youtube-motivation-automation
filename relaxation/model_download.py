@@ -1,9 +1,15 @@
 """Retry interrupted public model downloads without changing model or revision."""
 import os,time,json
-import requests
 
 
 def load_model(operation,pause=None):
+    # Rendering and recorded rain share preview helpers but never download models.
+    # Keep HTTP dependencies scoped to the stages that actually need them.
+    try:
+        import requests
+    except ModuleNotFoundError as error:
+        if error.name != 'requests':raise
+        raise RuntimeError('Model downloads require requests; install requirements-relaxation.txt before running a neural stage') from error
     pause=pause or time.sleep
     for attempt in range(3):
         try:return operation()
