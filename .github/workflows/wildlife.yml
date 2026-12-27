@@ -44,7 +44,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Install the Qwen CPU runtime
         if: inputs.preview != true && env.EPISODE == 'auto'
-        run: pip install -r requirements-lyrics.txt
+        run: python runtime_install.py requirements-lyrics.txt
       - name: Select episode and generate the validated plan
         id: plan
         shell: bash

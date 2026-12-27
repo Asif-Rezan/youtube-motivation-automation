@@ -90,7 +90,7 @@ jobs:
           DRIVE_TOKEN_JSON: ${{ secrets.DRIVE_TOKEN_JSON }}
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
         run: python validate_publication_config.py
-      - run: pip install -r requirements.txt -r requirements-lyrics.txt
+      - run: pip install -r requirements.txt && python runtime_install.py requirements-lyrics.txt
       - name: Install FFmpeg for media regression tests
         run: |
           sudo apt-get update

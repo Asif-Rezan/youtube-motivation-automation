@@ -77,7 +77,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - if: needs.request.outputs.source_run == ''
-        run: pip install -r requirements-lyrics.txt
+        run: python runtime_install.py requirements-lyrics.txt
       - uses: actions/download-artifact@v4
         if: needs.request.outputs.source_run != ''
         with:

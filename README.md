@@ -518,3 +518,8 @@ Run `42771179403` stopped before lyric generation because the new real-video dis
 ### 2026-11-10 — existing Short tag verification recovery
 
 Run `42772778281` completed generation, but Short verification failed after `videos.list` returned no tags immediately after two metadata updates. The upload ID remains checkpointed; recovery must verify/update that same ID. Updates now retain the returned video ID/tags and create a receipt only when both exactly match the requested metadata (normalized case/spacing). Empty later list readback may use that exact receipt, with a saved warning. Acknowledgment without matching returned tags, another video ID, changed requested tags or nonempty conflicting tags cannot pass. Core channel, title, description, visibility, HD processing and disclosures remain strictly checked. A 20-second settling interval follows each update; the two-update budget persists across reruns, with one migration for old exhausted checkpoints.
+
+### Bounded generation recovery
+
+Public-model 429 recovery now honors Retry-After with bounded exponential waits and per-worker jitter. Novel concept repair submits rejected candidates with distinct seeds before regenerating the large scene plan.
+CPU text-runtime installation prefers the pinned official wheel and falls back to the same pinned release from the official PyPI source distribution when the wheel host fails. Both installation paths have time limits; permanent failures remain visible.

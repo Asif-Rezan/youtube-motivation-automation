@@ -47,3 +47,13 @@ class ValidationRecoveryTests(unittest.TestCase):
   value={k:old[k] for k in ['idea','environment','concept_id']}
   request=Mock(return_value={'choices':[{'message':{'content':json.dumps(value)}}]})
   with self.assertRaisesRegex(ValueError,'repeated a prior episode'):fresh_concept(request,INITIAL_HISTORY,4)
+
+ def test_concept_recovery_uses_rejected_candidate_feedback_and_new_seed(self):
+  from relaxation.planning import fresh_concept
+  from unittest.mock import Mock
+  old={k:INITIAL_HISTORY[0][k] for k in ['idea','environment','concept_id']}
+  new=dict(idea='Wet basalt coastal woodland above a tidal inlet',environment='Coastal basalt woodland',concept_id='basalt-tidal-woodland')
+  request=Mock(side_effect=[{'choices':[{'message':{'content':json.dumps(v)}}]} for v in [old,new]])
+  self.assertEqual(fresh_concept(request,INITIAL_HISTORY,4),new)
+  self.assertNotEqual(request.call_args_list[0].args[1]['seed'],request.call_args_list[1].args[1]['seed'])
+  self.assertIn(old['concept_id'],request.call_args.args[1]['messages'][0]['content'])

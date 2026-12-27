@@ -49,18 +49,21 @@ def validate(data,history,seconds=60,image_count=6):
 def fresh_concept(request,history,seed):
  """Choose a small novel visual brief before paying to regenerate a full plan."""
  schema=obj(idea=text(260),concept_id=text(90),environment=text(150))
- response=request('chat/completions',dict(messages=[dict(role='user',content=
-  'Create ONLY a new nature relaxation episode concept, not metadata or scenes. Same gentle piano and recorded rain niche. '
-  'Pick a physically different nature environment and focal subject from all prior concepts below. '
-  'You may use misty mountain forest, wet coastal woodland, bamboo groves, meadow streams or tropical jungle; never just rename an old concept. '
-  'Make idea describe the distinctive location and foreground subject, not generic piano/rain prose. '
-  'Return idea, unique meaningful concept_id and environment. Previous concepts: '+json.dumps(history[-30:]))],
-  response_format=dict(type='json_schema',json_schema=dict(schema=schema)),seed=seed,max_completion_tokens=500,validation_attempts=2))
- value=json.loads(response['choices'][0]['message']['content']);check(value,schema)
- for old in history:
-  if normalize(value['concept_id'])==normalize(old['concept_id']) or subject_similarity(value['idea'],old['idea'])>.85:
-   raise ValueError('Concept-only retry repeated a prior episode')
- return value
+ rejected=[]
+ for attempt in range(3):
+  prompt=('Create ONLY a new nature relaxation episode concept, not metadata or scenes. Same gentle piano and recorded rain niche. '
+   'Pick a physically different nature environment and focal subject from all prior concepts below. '
+   'You may use misty mountain forest, wet coastal woodland, bamboo groves, meadow streams or tropical jungle; never just rename an old concept. '
+   'Make idea describe the distinctive location and foreground subject, not generic piano/rain prose. '
+   'Return idea, unique meaningful concept_id and environment. Previous concepts: '+json.dumps(history[-30:])+
+   '. Rejected candidates: '+json.dumps(rejected)+f'. Creative variation {seed}:{attempt}.')
+  response=request('chat/completions',dict(messages=[dict(role='user',content=prompt)],
+   response_format=dict(type='json_schema',json_schema=dict(schema=schema)),seed=(seed+attempt*7919)%(2**31-3),max_completion_tokens=500,validation_attempts=2))
+  value=json.loads(response['choices'][0]['message']['content']);check(value,schema)
+  if any(normalize(value['concept_id'])==normalize(old['concept_id']) or subject_similarity(value['idea'],old['idea'])>.85 for old in history):
+   rejected.append(value);continue
+  return value
+ raise ValueError('Concept-only retry repeated a prior episode after three distinct attempts')
 
 def generate(out,run,seed_fn,seconds=60,image_count=6):
  from storage import Store
