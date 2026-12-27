@@ -523,3 +523,5 @@ Run `42772778281` completed generation, but Short verification failed after `vid
 
 Public-model 429 recovery now honors Retry-After with bounded exponential waits and per-worker jitter. Novel concept repair submits rejected candidates with distinct seeds before regenerating the large scene plan.
 CPU text-runtime installation prefers the pinned official wheel and falls back to the same pinned release from the official PyPI source distribution when the wheel host fails. Both installation paths have time limits; permanent failures remain visible.
+
+Image artifact transfer retries the saved files once when GitHub ArtifactService times out. Image inference is not repeated during that transfer retry; a second upload failure remains a visible job failure.

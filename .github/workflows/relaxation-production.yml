@@ -125,8 +125,20 @@ jobs:
       - env:
           IMAGE_INDEX: ${{ matrix.shard }}
         run: python -u -m relaxation.production images --out "$RELAX_OUT" --index "$IMAGE_INDEX"
-      - uses: actions/upload-artifact@v4
+      - id: upload_images
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: long-image-${{ matrix.shard }}
+          path: |
+            output/relaxation-production/scene-*.png
+            output/relaxation-production/depth-*.png
+          overwrite: true
+          retention-days: 7
+      - name: Retry image artifact transfer without regenerating images
+        uses: actions/upload-artifact@v4
+        if: ${{ always() && steps.upload_images.outcome == 'failure' }}
         with:
           name: long-image-${{ matrix.shard }}
           path: |

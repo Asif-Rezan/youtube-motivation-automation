@@ -1,11 +1,11 @@
 {
-  "request": "bounded-recovery-full-production-2026-12-27T07:29:10.754837+00:00",
+  "request": "artifact-timeout-transfer-recovery",
   "seconds": 10800,
   "publish_youtube": true,
   "publish_facebook": true,
   "drive_cleanup": true,
   "image_workers": 20,
   "images_per_worker": 5,
-  "requested_at": "2026-12-27T07:29:10.754837+00:00",
+  "requested_at": "2026-12-27T11:05:57.156693+00:00",
   "reason": "Owner requested fresh full generation after six-repository error audit and regression-tested recovery fixes"
 }
